@@ -333,12 +333,17 @@ EditorBase* EditorManager::IsOpen(const wxString& filename)
         return nullptr;
 
     wxString uFilename = UnixFilename(realpath(filename));
+    wxString nameOnly = wxFileName(uFilename).GetFullName();
     for (size_t i = 0; i < pageCount; ++i)
     {
         EditorBase* eb = InternalGetEditorBase(i);
         if (!eb)
             continue;
-        wxString fname = eb->GetFilename();
+        if (!eb->GetFilename().EndsWith(nameOnly))
+        {
+            continue;
+        }
+        wxString fname = UnixFilename(realpath(eb->GetFilename()));
 
         // MSW must use case-insensitive comparison
         if (fname.IsSameAs(uFilename, platform::windows == false) || fname.IsSameAs(g_EditorModified + uFilename, platform::windows == false))
