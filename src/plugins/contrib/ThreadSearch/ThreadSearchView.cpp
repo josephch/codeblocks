@@ -167,6 +167,7 @@ BEGIN_EVENT_TABLE(ThreadSearchView, wxPanel)
     EVT_MENU(controlIDs.Get(ControlIDs::idOptionMatchCase), ThreadSearchView::OnQuickOptions)
     EVT_MENU(controlIDs.Get(ControlIDs::idOptionMatchInComments), ThreadSearchView::OnQuickOptions)
     EVT_MENU(controlIDs.Get(ControlIDs::idOptionRegEx), ThreadSearchView::OnQuickOptions)
+    EVT_MENU(controlIDs.Get(ControlIDs::idOptionEncoded), ThreadSearchView::OnQuickOptions)
     EVT_MENU(controlIDs.Get(ControlIDs::idOptionResetAll), ThreadSearchView::OnQuickOptions)
 
     EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idBtnSearch), ThreadSearchView::OnQuickOptionsUpdateUI)
@@ -175,6 +176,7 @@ BEGIN_EVENT_TABLE(ThreadSearchView, wxPanel)
     EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idOptionMatchCase), ThreadSearchView::OnQuickOptionsUpdateUI)
     EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idOptionMatchInComments), ThreadSearchView::OnQuickOptionsUpdateUI)
     EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idOptionRegEx), ThreadSearchView::OnQuickOptionsUpdateUI)
+    EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idOptionEncoded), ThreadSearchView::OnQuickOptionsUpdateUI)
     EVT_UPDATE_UI(controlIDs.Get(ControlIDs::idOptionResetAll), ThreadSearchView::OnQuickOptionsUpdateUI)
 
     EVT_BUTTON(controlIDs.Get(ControlIDs::idBtnShowDirItemsClick), ThreadSearchView::OnBtnShowDirItemsClick)
@@ -281,6 +283,8 @@ void ThreadSearchView::OnBtnOptionsClick(wxCommandEvent &/*event*/)
     menu.AppendCheckItem(controlIDs.Get(ControlIDs::idOptionMatchInComments), _("Match in C++ style comments"), _("Also searches in C++ style comments ('//')"));
     menu.AppendCheckItem(controlIDs.Get(ControlIDs::idOptionRegEx),
                          _("Regular expression"), _("Search expression is a regular expression"));
+    menu.AppendCheckItem(controlIDs.Get(ControlIDs::idOptionEncoded),
+                         _("Encoded"), _("Consider files as not plain ascii"));
     menu.AppendSeparator();
     menu.Append(controlIDs.Get(ControlIDs::idOptionResetAll), _("Reset All"),
                 _("Resets all options"));
@@ -332,6 +336,11 @@ void ThreadSearchView::OnQuickOptions(wxCommandEvent &event)
         findData.SetRegEx(event.IsChecked());
         hasChange = true;
     }
+    else if (event.GetId() == controlIDs.Get(ControlIDs::idOptionEncoded))
+    {
+        findData.SetEncoded(event.IsChecked());
+        hasChange = true;
+    }
     else if (event.GetId() == controlIDs.Get(ControlIDs::idOptionResetAll))
     {
         findData.SetMatchWord(false);
@@ -339,6 +348,7 @@ void ThreadSearchView::OnQuickOptions(wxCommandEvent &event)
         findData.SetMatchCase(false);
         findData.SetMatchInComments(false);
         findData.SetRegEx(false);
+        findData.SetEncoded(false);
         hasChange = true;
     }
 
@@ -399,12 +409,15 @@ void ThreadSearchView::OnQuickOptionsUpdateUI(wxUpdateUIEvent &event)
         event.Check(findData.GetMatchInComments());
     else if (event.GetId() == controlIDs.Get(ControlIDs::idOptionRegEx))
         event.Check(findData.GetRegEx());
+    else if (event.GetId() == controlIDs.Get(ControlIDs::idOptionEncoded))
+        event.Check(findData.GetEncoded());
     else if (event.GetId() == controlIDs.Get(ControlIDs::idOptionResetAll))
     {
         bool enabled = findData.GetMatchWord();
         enabled |= findData.GetStartWord();
         enabled |= findData.GetMatchCase();
         enabled |= findData.GetRegEx();
+        enabled |= findData.GetEncoded();
 
         event.Enable(enabled);
     }
