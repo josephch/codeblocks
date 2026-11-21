@@ -31,6 +31,7 @@
 
 #include <wx/dir.h>
 #include "wx/textfile.h"        //to modify .Clangd file containing log and cache file lock
+#include <wx/tokenzr.h>
 
 #include "macrosmanager.h"
 #include "compilercommandgenerator.h"
@@ -358,6 +359,80 @@ namespace ClientHelp
 // static initialization
 LSPDiagnosticsResultsLog* ProcessLanguageClient::m_pDiagnosticsLog = nullptr;
 
+static std::optional<wxString> GetProgramPathIfNotInEnvironment(const wxString& pathEnv, const wxString& programPrefix, const wxString& program)
+{
+    if (program.IsEmpty())
+    {
+        return std::nullopt;
+    }
+    const wxChar pathSeparator = wxFileName::GetPathSeparator();
+    wxFileName programFullPath = programPrefix + program;
+    wxString programDirPath = programFullPath.GetPath();
+    while ((programDirPath.length() > 1) && (programDirPath.Last() == pathSeparator))
+    {
+        programDirPath.RemoveLast();
+    }
+
+    const wxChar pathEnvSeparator = platform::windows ? ';' : ':';
+    wxStringTokenizer tokenizer(pathEnv, pathEnvSeparator);
+    while (tokenizer.HasMoreTokens())
+    {
+        wxString pathEntry = tokenizer.GetNextToken();
+
+        while ((pathEntry.length() > 1) && (pathEntry.Last() == pathSeparator))
+        {
+            pathEntry.RemoveLast();
+        }
+
+        if (pathEntry == programDirPath)
+        {
+            return std::nullopt;
+        }
+    }
+    return programDirPath;
+}
+
+static std::optional<wxString> AddCompilerPathToEnvAndGetOriginalEnv(const cbProject* pProject, const wxString& masterPath, const Compiler* pCompiler)
+{
+    bool modified{false};
+
+    wxString originalPathEnv;
+    if (!pProject->IsMakefileCustom() || masterPath.IsEmpty() || !wxGetEnv("PATH", &originalPathEnv))
+    {
+        return std::nullopt;
+    }
+
+    const wxChar pathEnvSeparator = platform::windows ? ';' : ':';
+    const CompilerPrograms& programs = pCompiler->GetPrograms();
+    wxString modifiedPathEnv = originalPathEnv;
+    wxString programPrefix = masterPath + wxFileName::GetPathSeparator() + "bin" + wxFileName::GetPathSeparator();
+    auto cProgramPathToSet = GetProgramPathIfNotInEnvironment(modifiedPathEnv, programPrefix, programs.C);
+    if (cProgramPathToSet.has_value())
+    {
+        modifiedPathEnv = cProgramPathToSet.value() + pathEnvSeparator + modifiedPathEnv;
+        modified = true;
+    }
+    auto cppProgramPathToSet = GetProgramPathIfNotInEnvironment(modifiedPathEnv, programPrefix, programs.CPP);
+    if (cppProgramPathToSet.has_value())
+    {
+        modifiedPathEnv = cppProgramPathToSet.value() + pathEnvSeparator + modifiedPathEnv;
+        modified = true;
+    }
+    if (modified)
+    {
+        if (!wxSetEnv("PATH", modifiedPathEnv))
+        {
+            CCLogger::Get()->DebugLog(_T("ProcessLanguageClient: Could not set PATH environment variable: ") + modifiedPathEnv);
+        }
+        else
+        {
+            fprintf(stderr, "path = %s\n", modifiedPathEnv.ToUTF8().data());
+            return std::move(originalPathEnv);
+        }
+    }
+    return std::nullopt;
+}
+
 // ----------------------------------------------------------------------------
 ProcessLanguageClient::ProcessLanguageClient(const cbProject* pProject, const char* program, const char* arguments)
     : m_MutexInputBufGuard(), m_CondInputBuf(m_MutexInputBufGuard) //(Christo ticket 1423 2023/10/16)
@@ -547,8 +622,18 @@ ProcessLanguageClient::ProcessLanguageClient(const cbProject* pProject, const ch
     //-wxMilliSleep(1000); // **Debugging**
 
   #else // _nix //<<------------------------unix only -------------------------------
+
+    std::optional<wxString> envToRestore = AddCompilerPathToEnvAndGetOriginalEnv(pProject, masterPath, pCompiler);
     wxArrayString argsArrayString = GetArrayFromString(command, " ");
     m_pServerProcess = new UnixProcess(this, argsArrayString);
+
+    if (envToRestore.has_value())
+    {
+        if (!wxSetEnv(_T("PATH"), envToRestore.value()))
+        {
+            CCLogger::Get()->DebugLog(_T("ProcessLanguageClient: Could not restore PATH environment variable: ") + envToRestore.value());
+        }
+    }
 
     if (not m_pServerProcess)
     {
