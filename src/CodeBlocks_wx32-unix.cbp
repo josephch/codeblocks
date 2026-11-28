@@ -2,7 +2,7 @@
 <CodeBlocks_project_file>
 	<FileVersion major="1" minor="6" />
 	<Project>
-		<Option title="Code::Blocks wx3.2.x - Unix" />
+		<Option title="Code::Blocks wx3.4.x - Unix" />
 		<Option default_target="src" />
 		<Option compiler="gcc" />
 		<Build>
@@ -398,7 +398,7 @@
 			<Environment>
 				<Variable name="GTK_VERSION" value="gtk+-2.0" />
 				<Variable name="WX_CFG" value="" />
-				<Variable name="WX_CONFIG" value="wx-config --version=3.2" />
+				<Variable name="WX_CONFIG" value="wx-config" />
 				<Variable name="WX_SUFFIX" value="u" />
 				<Variable name="WX_VERSION" value="32" />
 			</Environment>
