@@ -1253,6 +1253,27 @@ bool cbProject::CloseAllFiles(bool dontsave)
     if (!dontsave && !QueryCloseAllFiles())
             return false;
 
+    ProjectFile* activeFile = nullptr;
+    EditorBase* activeEditor = Manager::Get()->GetEditorManager()->GetActiveEditor();
+    if (activeEditor)
+    {
+        wxFileName activeEditorFileName = activeEditor->GetFilename();
+        for (FilesList::iterator it = m_Files.begin(); it != m_Files.end(); ++it)
+        {
+            ProjectFile* f = *it;
+            if (f)
+            {
+                wxString fullFilePath = f->file.GetFullPath();
+                if (activeEditorFileName == fullFilePath)
+                {
+                    activeFile = f;
+                    m_Files.erase(activeFile);
+                    break;
+                }
+            }
+        }
+    }
+
     // now free the rest of the project files
     Manager::Get()->GetEditorManager()->HideNotebook();
     for (FilesList::iterator it = m_Files.begin(); it != m_Files.end(); ++it)
@@ -1261,6 +1282,12 @@ bool cbProject::CloseAllFiles(bool dontsave)
         if (f)
             Manager::Get()->GetEditorManager()->Close(f->file.GetFullPath(),true);
         delete f;
+    }
+    if (activeFile)
+    {
+        fprintf(stderr, "**cbProject::%s:%d [%p] delete activeFile last %s\n", __FUNCTION__, __LINE__, this, activeFile->file.GetFullPath().ToUTF8().data());
+        Manager::Get()->GetEditorManager()->Close(activeFile->file.GetFullPath(), true);
+        delete activeFile;
     }
     m_FileArray.Clear();
     m_Files.clear();
