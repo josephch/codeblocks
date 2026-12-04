@@ -292,6 +292,12 @@ void ThreadSearchThread::FindInFile(const wxString& path)
     {
         case TextFileSearcher::idStringFound:
         {
+            fprintf(stderr, "%s:%d: m_MatchedPositions len %zu [", __FUNCTION__, __LINE__, m_MatchedPositions.size());
+            for (int matchedPosition : m_MatchedPositions)
+            {
+                fprintf(stderr, "%d ", matchedPosition);
+            }
+            fprintf(stderr, "]\n");
             ThreadSearchEvent event(wxEVT_THREAD_SEARCH, -1);
             event.SetString(path);
             event.SetLineTextArray(m_LineTextArray);
