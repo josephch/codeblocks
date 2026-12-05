@@ -551,6 +551,10 @@ void ThreadSearchView::OnThreadExit()
     // because delete is performed in the base class.
     // We reset the pointer to be sure it is not used.
     m_pFindThread = nullptr;
+    wxTheApp->CallAfter([this]() {
+        wxTimerEvent dummyEvent(m_Timer);
+        OnTmrListCtrlUpdate(dummyEvent);
+    });
 
     if (m_StoppingThread > 0)
         m_StoppingThread--;
