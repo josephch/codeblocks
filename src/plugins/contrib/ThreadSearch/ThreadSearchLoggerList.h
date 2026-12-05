@@ -121,6 +121,7 @@ private:
     int         m_SortColumn;
     bool        m_Ascending;
     bool        m_MadeVisible;
+    wxLongLong  m_timeBegin;
 };
 
 #endif // THREAD_SEARCH_LOGGER_LIST_H
