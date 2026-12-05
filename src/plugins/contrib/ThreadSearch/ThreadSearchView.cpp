@@ -908,16 +908,20 @@ void ThreadSearchView::OnTmrListCtrlUpdate(wxTimerEvent& /*event*/)
 {
     if (m_MutexSearchEventsArray.Lock() == wxMUTEX_NO_ERROR)
     {
-        if (m_ThreadSearchEventsArray.GetCount() > 0)
+        wxArrayPtrVoid threadSearchEventsArray = std::move(m_ThreadSearchEventsArray);
+        m_ThreadSearchEventsArray.Clear();
+        m_MutexSearchEventsArray.Unlock();
+
+        while (threadSearchEventsArray.GetCount() > 0)
         {
-            ThreadSearchEvent* pEvent = static_cast<ThreadSearchEvent*>(m_ThreadSearchEventsArray[0]);
+            ThreadSearchEvent* pEvent = static_cast<ThreadSearchEvent*>(threadSearchEventsArray[0]);
             m_pLogger->OnThreadSearchEvent(*pEvent);
             delete pEvent;
-            m_ThreadSearchEventsArray.RemoveAt(0,1);
+            threadSearchEventsArray.RemoveAt(0, 1);
             m_hasSearchItems = true;
         }
 
-        if ((m_ThreadSearchEventsArray.GetCount() == 0) && !m_pFindThread)
+        if (!m_pFindThread)
         {
             // Thread search is finished (m_pFindThread == nullptr) and m_ThreadSearchEventsArray
             // is empty (m_ThreadSearchEventsArray.GetCount() == 0).
@@ -943,8 +947,6 @@ void ThreadSearchView::OnTmrListCtrlUpdate(wxTimerEvent& /*event*/)
             UpdateSearchButtons(true, search);
             EnableControls(true);
         }
-
-        m_MutexSearchEventsArray.Unlock();
     }
 }
 
