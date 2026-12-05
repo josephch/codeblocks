@@ -426,6 +426,7 @@ void ThreadSearchLoggerList::Clear()
 
 void ThreadSearchLoggerList::OnSearchBegin(const ThreadSearchFindData& findData)
 {
+    m_timeBegin = wxGetUTCTimeMillis();
     m_TotalLinesFound = 0;
     m_MadeVisible = false;
 
@@ -459,7 +460,8 @@ void ThreadSearchLoggerList::OnSearchBegin(const ThreadSearchFindData& findData)
 
 void ThreadSearchLoggerList::OnSearchEnd()
 {
-    wxString message = wxString::Format(_("%zu matches found."), m_TotalLinesFound);
+    const double durationMilliSec = (wxGetUTCTimeMillis() - m_timeBegin).ToDouble();
+    wxString message = wxString::Format(_("%zu matches found (took %.3f sec)"), m_TotalLinesFound, durationMilliSec * 0.001);
     long index = m_pListLog->GetItemCount();
     m_pListLog->InsertItem(index, _("=> Search complete. "));
     m_pListLog->SetItem(index, ListColumns::Text, message);
