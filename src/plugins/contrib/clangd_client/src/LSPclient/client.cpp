@@ -3785,7 +3785,7 @@ void ProcessLanguageClient::CheckForTooLongCommandLine(wxString& executableCmd, 
     }
 }//end CheckForTooLongCommandLine()
 // ----------------------------------------------------------------------------
-wxArrayString ProcessLanguageClient::GetCompileFileCommand(ProjectBuildTarget* pTarget, ProjectFile* pf) const
+wxArrayString ProcessLanguageClient::GetCompileFileCommand(ProjectBuildTarget* pTarget, ProjectFile* pf)
 // ----------------------------------------------------------------------------
 {
     // This code lifted from directcommand.cpp
@@ -3887,7 +3887,19 @@ wxArrayString ProcessLanguageClient::GetCompileFileCommand(ProjectBuildTarget* p
         CCLogger::Get()->DebugLog(wxString::Format(_T("GetCompileFileCommand[2]: source_file='%s'."),
                                                     source_file.wx_str()));
     #endif
-        cb::shared_ptr<CompilerCommandGenerator> generator(compiler ? compiler->GetCommandGenerator(pProject) : nullptr);
+        std::shared_ptr<CompilerCommandGenerator> generator;
+        const auto& it = m_generators.find(pTarget);
+        if (it == m_generators.end())
+        {
+            generator.reset(compiler->GetCommandGenerator(pProject));
+            m_generators.emplace(pTarget, generator);
+            fprintf(stderr, "%s:%d create generator %p for target %p [%s] size of cached generators: %zu\n", __FUNCTION__, __LINE__, generator.get(), pTarget, pTarget->GetTitle().ToUTF8().data(), m_generators.size());
+        }
+        else
+        {
+            generator = it->second;
+            fprintf(stderr, "%s:%d reuse generator %p for target %p [%s]\n", __FUNCTION__, __LINE__, generator.get(), pTarget, pTarget->GetTitle().ToUTF8().data());
+        }
         generator->GenerateCommandLine(compiler_cmd, pTarget, pf, source_file, object,
                                           pfd.object_file_flat, pfd.dep_file);
     }
