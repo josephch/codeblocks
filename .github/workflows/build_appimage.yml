@@ -123,7 +123,7 @@ jobs:
         rm -f ${APPDIR}/bin/wx-config
         cat > ${APPDIR}/bin/wx-config << 'EOF'
         #!/bin/sh
-        ${APPDIR}/lib/wx/config/gtk3-unicode-static-3.3 --prefix=${APPDIR} "$@"
+        ${APPDIR}/lib/wx/config/gtk3-unicode-static-3.4 --prefix=${APPDIR} "$@"
         EOF
 
         chmod +x ${APPDIR}/bin/wx-config
