@@ -69,7 +69,7 @@ public:
     void AddCustomMySpellDictionary(const wxString& strDictionaryName, const wxString& strDictionaryFileRoot);
     void CleanCustomMySpellDictionaries() { m_CustomMySpellDictionaryMap.clear(); }
 
-    wxFontEncoding GetCharacterEncoding() override {return m_CharacterEncoding;}
+    const wxCSConv& GetCsConv() override { return m_CsConv; }
 
     bool IsCharacterEncodingAvailable() override {return m_CharacterEncodingAvailable;}
 
@@ -90,7 +90,7 @@ private:
     wxString m_strDictionaryPath;
 
     PersonalDictionary m_PersonalDictionary;
-    wxFontEncoding m_CharacterEncoding {wxFONTENCODING_DEFAULT};
+    wxCSConv m_CsConv{wxFONTENCODING_SYSTEM};
     bool m_CharacterEncodingAvailable{false};
 };
 

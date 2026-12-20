@@ -81,7 +81,7 @@ public:
   const wxCharBuffer ConvertToUnicode(const wxString& inputString);
   wxString ConvertFromUnicode(const char* inputBuffer);
 
-  virtual wxFontEncoding GetCharacterEncoding() = 0;
+  virtual const wxCSConv& GetCsConv() = 0;
   virtual bool IsCharacterEncodingAvailable() = 0;
 
   class MisspellingContext
