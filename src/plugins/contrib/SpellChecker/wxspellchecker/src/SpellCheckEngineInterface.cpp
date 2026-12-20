@@ -164,7 +164,7 @@ const wxCharBuffer wxSpellCheckEngineInterface::ConvertToUnicode(const wxString&
 #if wxUSE_UNICODE
   if (IsCharacterEncodingAvailable())
   {
-    wxCSConv conv(GetCharacterEncoding());
+    const wxCSConv &conv = GetCsConv();
     return wxCharBuffer(conv.cWC2MB(inputString.wc_str(*wxConvCurrent)));
   }
   else
@@ -182,7 +182,7 @@ wxString wxSpellCheckEngineInterface::ConvertFromUnicode(const char* inputBuffer
 #if wxUSE_UNICODE
   if (IsCharacterEncodingAvailable())
   {
-    wxCSConv conv(GetCharacterEncoding());
+    const wxCSConv &conv = GetCsConv();
     return wxString(conv.cMB2WC(inputBuffer), *wxConvCurrent);
   }
   else

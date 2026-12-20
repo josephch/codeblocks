@@ -75,7 +75,7 @@ int HunspellInterface::InitializeSpellCheckEngine()
         if (strEncoding != wxEmptyString)
         {
             m_CharacterEncodingAvailable = true;
-            m_CharacterEncoding = wxFontMapper::GetEncodingFromName(strEncoding);
+            m_CsConv = wxCSConv(wxFontMapper::GetEncodingFromName(strEncoding));
         }
         else
         {
