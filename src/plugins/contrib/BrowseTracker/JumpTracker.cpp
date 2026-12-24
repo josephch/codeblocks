@@ -73,7 +73,6 @@ JumpTracker::JumpTracker()
     m_bShuttingDown = false;
     m_FilenameLast = wxEmptyString;
     m_PosnLast = 0;
-    m_ArrayCursor = 0;
     m_ArrayOfJumpData.Clear();
     m_bProjectClosing = false;
     m_IsAttached = false;
@@ -413,7 +412,13 @@ void JumpTracker::OnDockWindowVisability(CodeBlocksDockEvent& event)
     #endif
     wxMenuBar* pbar = Manager::Get()->GetAppFrame()->GetMenuBar();
     if (not IsWindowReallyShown(GetJumpTrackerViewControl()))
+    {
         pbar->Check(idMenuJumpView, false);
+    }
+    else
+    {
+        UpdateJumpTrackerViewWindow();
+    }
 
     event.Skip();
 }
@@ -578,7 +583,7 @@ void JumpTracker::OnEditorClosed(CodeBlocksEvent& event)
         LOGIT( "JT OnEditorClosed Eb[%p][%s]", pEdBase, pEdBase->GetShortName().c_str() );
     #endif
 
-
+    int jumpTrackerViewIndex = GetJumpTrackerViewIndex();
     if (m_ArrayOfJumpData.GetCount())
         for (int ii=m_ArrayOfJumpData.GetCount()-1; ii > -1; --ii)
         {
@@ -586,11 +591,11 @@ void JumpTracker::OnEditorClosed(CodeBlocksEvent& event)
             if (m_ArrayOfJumpData[ii].GetFilename() == filePath)
                 m_ArrayOfJumpData.RemoveAt(ii);
             // reset m_ArrayCursor to previous entry
-            if (((int)m_ArrayOfJumpData.GetCount()-1) < m_ArrayCursor)
-                m_ArrayCursor = GetPreviousIndex(m_ArrayCursor);
+            if (((int)m_ArrayOfJumpData.GetCount()-1) < jumpTrackerViewIndex)
+                jumpTrackerViewIndex = GetPreviousIndex(jumpTrackerViewIndex);
         }
 
-    SetJumpTrackerViewIndex(m_ArrayCursor < 0 ? 0 : m_ArrayCursor);
+    SetJumpTrackerViewIndex(jumpTrackerViewIndex < 0 ? 0 : jumpTrackerViewIndex);
 
     // Remove editor in vector of editors bound to mouse events
     cbEditor* pCBEd = Manager::Get()->GetEditorManager()->GetBuiltinEditor(pEdBase);
@@ -646,7 +651,6 @@ void JumpTracker::OnProjectClosing(CodeBlocksEvent& event)
     if (not IsAttached()) return;
 
     m_bProjectClosing = true;
-    SetJumpTrackerViewIndex(0);
 
     return;
 }
@@ -753,16 +757,20 @@ void JumpTracker::OnUpdateUI(wxUpdateUIEvent& event)
 
     // If not  wrapping && we're about to advance pass end of array, diable
     bool enableNext = (count > 0);
+    int jumpTrackerViewIndex = GetJumpTrackerViewIndex();
     if (not m_bWrapJumpEntries)
-        if (m_ArrayCursor+1 >= int(m_ArrayOfJumpData.GetCount()))
+        if (jumpTrackerViewIndex + 1 >= int(m_ArrayOfJumpData.GetCount()))
             enableNext = false;
 
     bool enablePrev = count > 0;
     // If not wrapping && we're about to backup into -1 position, disable
     if (not m_bWrapJumpEntries)
-        if (m_ArrayCursor-1 < 0) // (ph 25/05/09)
+        if (jumpTrackerViewIndex - 1 < 0) // (ph 25/05/09)
             enablePrev = false;
 
+#if defined(LOGGING)
+    // LOGIT(_T("JT OnUpdateUI[jumpTrackerViewIndex:%d][enablePrev:%d][enableNext:%d]"), jumpTrackerViewIndex, (int)enablePrev, (int)enableNext);
+#endif
     m_pToolBar->EnableTool( idToolJumpNext, enableNext);
     m_pToolBar->EnableTool( idToolJumpPrev, enablePrev);
     m_pToolBar->EnableTool( idToolJumpLastModified, m_pLastModified? true : false);
@@ -779,8 +787,9 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
 
     // Do not record old jump locations when a jump is in progress.
     // Caused by activating an editor inside the jump routines.
+    int jumpTrackerViewIndex = GetJumpTrackerViewIndex();
     if (GetJumpInProgress())
-        return;
+       return;
 
     // when debugging the mouse status can get stuck, so clear it.
     if (m_leftDown and (not m_isDragging)) // (ph 25/04/26)
@@ -849,7 +858,7 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
         if (currentViewIndex < endIndex)
         {
             m_ArrayOfJumpData.RemoveAt(currentViewIndex + 1, endIndex - currentViewIndex);
-            m_ArrayCursor = m_ArrayOfJumpData.GetCount() - 1;
+            jumpTrackerViewIndex = m_ArrayOfJumpData.GetCount() - 1;
 #if defined(LOGGING)
             LOGIT(_T("JT Removed index [%d -> %d]"), currentViewIndex + 1, endIndex);
 #endif
@@ -878,9 +887,8 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
             pJumpData->SetFilename(inFilename);
             pJumpData->SetLineNo(inLineNum);
             pJumpData->SetPosition(inPosn);
-            SetJumpTrackerViewIndex(m_ArrayCursor);
+            SetJumpTrackerViewIndex(jumpTrackerViewIndex);
             UpdateJumpTrackerViewWindow();
-            GetJumpTrackerView()->FocusEntry(m_ArrayCursor);
             return;
         }
     }
@@ -893,15 +901,15 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
             // Remove the oldest entry (index 0 is guaranteed to exist here)
             m_ArrayOfJumpData.RemoveAt(0);
 
-            if (m_ArrayCursor > 0)
-                --m_ArrayCursor;
+            if (jumpTrackerViewIndex > 0)
+                --jumpTrackerViewIndex;
         }
 
         // Normalise the cursor and sync the view
-        if (m_ArrayCursor < 0)
-            m_ArrayCursor = m_ArrayOfJumpData.GetCount() - 1;
+        if (jumpTrackerViewIndex < 0)
+            jumpTrackerViewIndex = m_ArrayOfJumpData.GetCount() - 1;
 
-        SetJumpTrackerViewIndex(m_ArrayCursor); // (ph 25/04/26)
+        SetJumpTrackerViewIndex(jumpTrackerViewIndex); // (ph 25/04/26)
 
 #if defined(LOGGING)
         LOGIT("JT JumpDataAdd[%s][%ld][%d]", inFilename.c_str(), inPosn, kount);
@@ -918,17 +926,19 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
 
         // initialize new item
         m_ArrayOfJumpData.Add(new JumpData(inFilename, inPosn,inLineNum));
-        m_ArrayCursor = m_ArrayOfJumpData.GetCount()-1;
+        jumpTrackerViewIndex = m_ArrayOfJumpData.GetCount() - 1;
     }
     else
     {
-        if (m_ArrayCursor)
-            m_ArrayOfJumpData.RemoveAt(m_ArrayCursor);
+        if (jumpTrackerViewIndex)
+        {
+            m_ArrayOfJumpData.RemoveAt(jumpTrackerViewIndex);
+        }
         if (!discardLastEntryAndUsePenultimateEntry)
         {
             m_ArrayOfJumpData.Add(new JumpData(inFilename, inPosn,inLineNum));
         }
-        m_ArrayCursor = m_ArrayOfJumpData.GetCount()-1;
+        jumpTrackerViewIndex = m_ArrayOfJumpData.GetCount() - 1;
     }
     m_lastJumpItemNewlyLoadedFile = newlyLoadedFile;
 
@@ -938,10 +948,8 @@ void JumpTracker::JumpDataAdd(const wxString& inFilename, const long inPosn, con
     //    OnMenuJumpDump(evt);
     //#endif
 
+    SetJumpTrackerViewIndex(jumpTrackerViewIndex); //(ph 2025-05-11 )
     UpdateJumpTrackerViewWindow();
-    SetJumpTrackerViewIndex(m_ArrayCursor);     //(ph 2025-05-11 )
-
-    GetJumpTrackerView()->FocusEntry(m_ArrayCursor);
 
     return;
 }
@@ -1063,14 +1071,14 @@ void JumpTracker::OnMenuJumpBack(wxCommandEvent &/*event*/)
         JumpData& jumpdata = m_ArrayOfJumpData[idx];
         if (not pEdMgr->IsOpen(jumpdata.GetFilename()))
             break;
-        m_ArrayCursor = idx;
+        int jumpTrackerViewIndex = idx;
 
-        JumpData& jumpData = m_ArrayOfJumpData[m_ArrayCursor];
+        JumpData& jumpData = m_ArrayOfJumpData[jumpTrackerViewIndex];
         wxString edFilename = jumpData.GetFilename();
         long edPosn = jumpData.GetPosition();
 
         #if defined(LOGGING)
-        LOGIT( "JT OnMenuJumpBack [%s][%ld]curs[%d]", edFilename.wx_str(), edPosn, m_ArrayCursor);
+        LOGIT( "JT OnMenuJumpBack [%s][%ld]curs[%d]", edFilename.wx_str(), edPosn, jumpTrackerViewIndex);
         #endif
 
         // activate editor
@@ -1078,7 +1086,7 @@ void JumpTracker::OnMenuJumpBack(wxCommandEvent &/*event*/)
         if (not pEdBase) break;
 
         // avoid re-recording this jump location
-        SetJumpTrackerViewIndex(m_ArrayCursor);
+        SetJumpTrackerViewIndex(jumpTrackerViewIndex);
         // if editors will be switched activate the new editor
         if ( pEdBase != pEdMgr->GetActiveEditor())
             pEdMgr->SetActiveEditor(pEdBase); // cause a cbEVT_EditorActivated event
@@ -1089,7 +1097,10 @@ void JumpTracker::OnMenuJumpBack(wxCommandEvent &/*event*/)
         pcbEd->GotoLine(pcbEd->GetControl()->LineFromPosition(edPosn)); //center on scrn
         pcbEd->GetControl()->GotoPos(edPosn);
 
-        GetJumpTrackerView()->FocusEntry(GetJumpTrackerViewIndex());
+        if (IsWindowReallyShown(GetJumpTrackerViewControl()))
+        {
+            GetJumpTrackerView()->FocusEntry(GetJumpTrackerViewIndex());
+        }
     }
 
     #if defined(LOGGING)
@@ -1137,18 +1148,18 @@ void JumpTracker::OnMenuJumpNext(wxCommandEvent &/*event*/)
         JumpData& jumpdata = m_ArrayOfJumpData[idx];
         if (not pEdMgr->IsOpen(jumpdata.GetFilename()))
             break;
-        m_ArrayCursor = idx;
+        int jumpTrackerViewIndex = idx;
         wxString edFilename = jumpdata.GetFilename();
         long edPosn = jumpdata.GetPosition();
         #if defined(LOGGING)
-        LOGIT( "JT OnMenuJumpBack [%s][%ld]curs[%d]", edFilename.wx_str(), edPosn, m_ArrayCursor);
+        LOGIT( "JT OnMenuJumpBack [%s][%ld]curs[%d]", edFilename.wx_str(), edPosn, jumpTrackerViewIndex);
         #endif
 
         // activate editor
         pEdBase = pEdMgr->GetEditor(edFilename);
         if (not pEdBase) break;
 
-        SetJumpTrackerViewIndex(m_ArrayCursor);
+        SetJumpTrackerViewIndex(jumpTrackerViewIndex);
         // if editors needs to be switched activate the new editor
         if ( pEdBase != pEdMgr->GetActiveEditor())
             pEdMgr->SetActiveEditor(pEdBase); // cause a cbEVT_EditorActivated event
@@ -1159,8 +1170,10 @@ void JumpTracker::OnMenuJumpNext(wxCommandEvent &/*event*/)
         pcbEd->GotoLine(pcbEd->GetControl()->LineFromPosition(edPosn)); //center on scrn
         pcbEd->GetControl()->GotoPos(edPosn);
 
-        GetJumpTrackerView()->FocusEntry(GetJumpTrackerViewIndex());
-
+        if (IsWindowReallyShown(GetJumpTrackerViewControl()))
+        {
+            GetJumpTrackerView()->FocusEntry(GetJumpTrackerViewIndex());
+        }
     }
 
     #if defined(LOGGING)
@@ -1179,13 +1192,14 @@ void JumpTracker::OnMenuJumpClear(wxCommandEvent &/*event*/)
 {
     m_ArrayOfJumpData.Clear();
     GetJumpTrackerView()->Clear();
-    m_ArrayCursor = 0;
+    SetJumpTrackerViewIndex(0);
 }
 // ----------------------------------------------------------------------------
 void JumpTracker::OnMenuJumpDump(wxCommandEvent &/*event*/)
 // ----------------------------------------------------------------------------
 {
     #if defined(LOGGING)
+    int jumpTrackerViewIndex = GetJumpTrackerViewIndex();
     if (not m_ArrayOfJumpData.GetCount())
         LOGIT( "JumpDump Empty");
 
@@ -1207,9 +1221,9 @@ void JumpTracker::OnMenuJumpDump(wxCommandEvent &/*event*/)
         }
 
         wxString msg = wxString::Format("[%zu][%s][%ld][%ld]", count, edFilename.c_str(), edPosn, edLine);
-        if (count == (size_t)m_ArrayCursor)
+        if (count == (size_t)jumpTrackerViewIndex)
             msg.Append(_T("<--c"));
-        if (count == (size_t)m_ArrayCursor)
+        if (count == (size_t)jumpTrackerViewIndex)
             msg.Append(_T("<--i"));
         LOGIT( msg );
     }
@@ -1275,6 +1289,10 @@ void JumpTracker::SettingsSaveWinPosition()
 void JumpTracker::UpdateJumpTrackerViewWindow()
 // ----------------------------------------------------------------------------
 {
+    if (not IsWindowReallyShown(GetJumpTrackerViewControl()))
+    {
+        return;
+    }
     //message parts to LSP diagnostics: filename, lineNumber, text
     wxArrayString JumpViewItems;
 
@@ -1311,10 +1329,11 @@ void JumpTracker::UpdateJumpTrackerViewWindow()
 
 
         wxString msg = wxString::Format("[%d][%s][%d][%d]", int(count), edFilename.c_str(), int(edPosn), int(edLine));
-        if (count == (size_t)m_ArrayCursor)
+        if (count == (size_t)GetJumpTrackerViewIndex())
             msg.Append("<--c");
         //LOGIT( msg );
     }
+    GetJumpTrackerView()->FocusEntry(GetJumpTrackerViewIndex());
 }//UpdateViewWindow
 // ----------------------------------------------------------------------------
 int JumpTracker::FindJumpDataContaining(const wxString& filename, const long posn)

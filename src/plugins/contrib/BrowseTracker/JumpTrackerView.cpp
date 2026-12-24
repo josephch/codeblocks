@@ -154,7 +154,7 @@ void JumpTrackerView::OnDoubleClick(cb_unused wxCommandEvent& event)
                                      wxLIST_NEXT_ALL,
                                      wxLIST_STATE_SELECTED);
     //-m_lastJTViewIndex = index;
-
+    m_viewIndex = index;
     m_bJumpInProgress = true;
     SyncEditor(index);
     FocusEntry(index);

@@ -168,7 +168,6 @@ class JumpTracker : public cbPlugin
         wxLogWindow*    m_pPlgnLog;
         wxString m_FilenameLast;
         long     m_PosnLast;
-        int      m_ArrayCursor;
         //-int      m_insertNext;
         bool     m_bShuttingDown;
         bool     m_bProjectClosing;      // project close in progress

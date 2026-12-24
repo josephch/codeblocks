@@ -20,7 +20,7 @@ class JumpData
         void SetLineNo(const long lineNo) {m_LineNo = lineNo;}
     protected:
     private:
-        JumpData();
+        JumpData() = delete;
         wxString m_Filename;
         long     m_Posn;
         long     m_LineNo;

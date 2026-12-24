@@ -32,29 +32,16 @@ class JumpTrackerView : public ListCtrlLogger, public wxEvtHandler
         wxListCtrl* m_pControl = nullptr;
         //-int         m_lastJTViewIndex = 0;
         bool        m_bJumpInProgress = false;
+        int         m_viewIndex{0};
 
         int GetJumpTrackerViewIndex()
         {
-            long selected = m_pListCtrl->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
-            if (selected == -1)
-            {
-                if (m_pListCtrl->GetItemCount() > 0)
-                    selected = m_pListCtrl->GetItemCount() - 1; // No selection, fallback to last item
-                else
-                    selected = -1; // List is empty, nothing to select
-            }
-            return selected;
+            return m_viewIndex;
         }
 
         void SetJumpTrackerViewIndex(int itemIndex)
         {
-            int knt = m_pListCtrl->GetItemCount();
-            if ( (itemIndex < 0) or (knt < 0)) return;  // (Letartare 25/10/22)
-            if ( (not knt)
-                or (itemIndex >= knt) )                 // (christo 25/10/22)
-                return; //avoid assert bec. setting index before adding the item
-                        // https://forums.codeblocks.org/index.php?topic=26149.msg177897#msg177897
-            m_pListCtrl->SetItemState(itemIndex, wxLIST_STATE_SELECTED, wxLIST_STATE_SELECTED);
+            m_viewIndex = itemIndex;
         }
 
 	protected:
