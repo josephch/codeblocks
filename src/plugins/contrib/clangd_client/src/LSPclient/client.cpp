@@ -4841,7 +4841,7 @@ bool ProcessLanguageClient::GetSaveFileEventOccured()
     int saveEverythingID = wxFindMenuItemId(pAppFrame, _("File"), _("Save everything"));
 
     if ((an_SavedFileMethod == saveFileID) or (an_SavedFileMethod == saveEverythingID))
-        isSaveButton =true;
+        isSaveButton = true;
 
     an_SavedFileMethod = 0;
 
